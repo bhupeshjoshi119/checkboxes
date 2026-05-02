@@ -1,0 +1,27 @@
+{
+  "name": "million-checkboxes-integrated",
+  "version": "1.0.0",
+  "description": "Integrated Million Checkboxes server with authentication and real-time features",
+  "main": "integrated-server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node integrated-server.js",
+    "dev": "node --watch integrated-server.js",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.4",
+    "redis": "^4.6.0",
+    "cors": "^2.8.5"
+  },
+  "keywords": [
+    "real-time",
+    "websockets",
+    "redis",
+    "authentication",
+    "checkboxes"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

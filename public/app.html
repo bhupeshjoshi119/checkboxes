@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1 Million Checkboxes - Real-time Collaborative Grid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 1rem 2rem;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .title {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .auth-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(6, 182, 212, 0.1);
+            border-radius: 0.5rem;
+            border: 1px solid rgba(6, 182, 212, 0.2);
+        }
+
+        .user-avatar {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            border: 2px solid #06b6d4;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.1);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(148, 163, 184, 0.2);
+        }
+
+        .stats {
+            padding: 1rem 2rem;
+            background: rgba(15, 23, 42, 0.5);
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(6, 182, 212, 0.1);
+            border-radius: 0.5rem;
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #06b6d4;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+        }
+
+        .controls {
+            padding: 1rem 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            background: rgba(15, 23, 42, 0.3);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-group label {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .control-group input, .control-group select {
+            padding: 0.25rem 0.5rem;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 0.25rem;
+            background: rgba(15, 23, 42, 0.8);
+            color: #e2e8f0;
+            font-size: 0.875rem;
+        }
+
+        .checkbox-container {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .virtual-grid {
+            position: relative;
+            height: 600px;
+            overflow: auto;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 1rem;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .grid-content {
+            position: relative;
+        }
+
+        .grid-row {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.05);
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-right: 2rem;
+            min-width: 120px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 1.25rem;
+            height: 1.25rem;
+            cursor: pointer;
+            accent-color: #06b6d4;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .checkbox-item input[type="checkbox"]:hover {
+            accent-color: #8b5cf6;
+            transform: scale(1.1);
+        }
+
+        .checkbox-item input[type="checkbox"]:checked {
+            accent-color: #ec4899;
+        }
+
+        .checkbox-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-family: 'Courier New', monospace;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.125rem;
+            color: #06b6d4;
+        }
+
+        .spinner {
+            width: 2rem;
+            height: 2rem;
+            border: 2px solid rgba(6, 182, 212, 0.2);
+            border-top: 2px solid #06b6d4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            z-index: 1000;
+        }
+
+        .connection-status.connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .movie-booking-notice {
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            color: white;
+            padding: 1rem 2rem;
+            text-align: center;
+            font-weight: 500;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .title {
+                font-size: 1.5rem;
+            }
+
+            .stats {
+                padding: 1rem;
+                gap: 1rem;
+            }
+
+            .controls {
+                padding: 1rem;
+            }
+
+            .checkbox-container {
+                padding: 1rem;
+            }
+
+            .virtual-grid {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="title">1 Million Checkboxes</div>
+        <div class="auth-section">
+            <div id="auth-container">
+                <!-- Auth content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Status -->
+    <div id="connection-status" class="connection-status disconnected">
+        Connecting...
+    </div>
+
+    <!-- Movie Booking Notice -->
+    <div id="movie-notice" class="movie-booking-notice" style="display: none;">
+        🎬 Movie is booked! You can only check more boxes, not uncheck them.
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-item">
+            <div id="total-checkboxes" class="stat-value">1,000,000</div>
+            <div class="stat-label">Total Checkboxes</div>
+        </div>
+        <div class="stat-item">
+            <div id="checked-count" class="stat-value">0</div>
+            <div class="stat-label">Checked</div>
+        </div>
+        <div class="stat-item">
+            <div id="active-users" class="stat-value">1</div>
+            <div class="stat-label">Active Users</div>
+        </div>
+        <div class="stat-item">
+            <div id="connection-count" class="stat-value">0</div>
+            <div class="stat-label">Connections</div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div class="control-group">
+            <label>Jump to:</label>
+            <input type="number" id="jump-input" placeholder="Checkbox #" min="0" max="999999">
+            <button class="btn btn-secondary" onclick="jumpToCheckbox()">Go</button>
+        </div>
+        <div class="control-group">
+            <label>View:</label>
+            <select id="view-mode" onchange="changeViewMode()">
+                <option value="grid">Grid View</option>
+                <option value="list">List View</option>
+                <option value="compact">Compact View</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <button class="btn btn-secondary" onclick="toggleSelectAll()">Toggle All Visible</button>
+        </div>
+    </div>
+
+    <!-- Checkbox Container -->
+    <div class="checkbox-container">
+        <div class="virtual-grid" id="virtual-grid">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Loading checkboxes...
+            </div>
+            <div class="grid-content" id="grid-content" style="display: none;">
+                <!-- Virtual scrolling content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // Global state
+        let socket = null;
+        let currentUser = null;
+        let sessionId = null;
+        let checkboxStates = new Map();
+        let movieBookingState = false;
+        let isAuthenticated = false;
+
+        // Virtual scrolling configuration
+        const TOTAL_CHECKBOXES = 1000000;
+        const ITEMS_PER_ROW = 10;
+        const ROW_HEIGHT = 50;
+        const VISIBLE_ROWS = 12;
+        const BUFFER_ROWS = 5;
+
+        let currentStartRow = 0;
+        let currentEndRow = VISIBLE_ROWS + BUFFER_ROWS;
+
+        // Initialize application
+        async function initApp() {
+            console.log('🚀 Initializing Million Checkboxes App');
+            
+            // Check for auth data in URL params (OAuth callback)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlToken = urlParams.get('token');
+            const urlSessionId = urlParams.get('sessionId') || urlParams.get('session');
+            const userName = urlParams.get('user');
+            const error = urlParams.get('error');
+
+            if (error) {
+                console.error('Auth error:', error);
+                showNotification('Authentication failed. Please try again.', 'error');
+            }
+
+            // Store auth data from URL
+            if (urlToken) {
+                localStorage.setItem('token', urlToken);
+            }
+            if (urlSessionId) {
+                localStorage.setItem('sessionId', urlSessionId);
+                sessionId = urlSessionId;
+            }
+            if (userName) {
+                showNotification(`Welcome ${decodeURIComponent(userName)}!`, 'success');
+            }
+
+            // Clean URL after processing
+            if (urlToken || urlSessionId || userName || error) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            
+            // Check authentication status
+            await checkAuthStatus();
+            
+            // Initialize UI and connections
+            updateAuthUI();
+            initializeSocket();
+            await loadInitialCheckboxes();
+            setupVirtualScrolling();
+            
+            console.log('✅ App initialized successfully');
+        }
+
+        // Authentication functions
+        async function checkAuthStatus() {
+            // Check localStorage first
+            const token = localStorage.getItem('token');
+            sessionId = localStorage.getItem('sessionId') || sessionId;
+            
+            if (!token && !sessionId) {
+                // Check URL params as fallback
+                const urlParams = new URLSearchParams(window.location.search);
+                sessionId = urlParams.get('sessionId') || urlParams.get('session');
+                const urlToken = urlParams.get('token');
+                
+                if (urlToken) {
+                    localStorage.setItem('token', urlToken);
+                }
+                if (sessionId) {
+                    localStorage.setItem('sessionId', sessionId);
+                }
+            }
+
+            if (!token && !sessionId) return;
+
+            try {
+                let response;
+                
+                // Try token first, then session
+                if (token) {
+                    response = await fetch('/auth/me', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                } else if (sessionId) {
+                    response = await fetch(`/auth/me?sessionId=${sessionId}`);
+                }
+
+                if (response && response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.success && data.authenticated) {
+                        currentUser = data.user;
+                        isAuthenticated = true;
+                        console.log('✅ User authenticated:', `${currentUser.firstName} ${currentUser.lastName}`);
+                        
+                        // Authenticate socket connection
+                        if (socket && socket.connected) {
+                            socket.emit('authenticate', { token, sessionId });
+                        }
+                        
+                        return;
+                    }
+                }
+                
+                // Clear invalid auth data
+                localStorage.removeItem('token');
+                localStorage.removeItem('sessionId');
+                sessionId = null;
+                isAuthenticated = false;
+            } catch (error) {
+                console.error('Auth check failed:', error);
+                localStorage.removeItem('token');
+                localStorage.removeItem('sessionId');
+                sessionId = null;
+                isAuthenticated = false;
+            }
+        }
+
+        function updateAuthUI() {
+            const authContainer = document.getElementById('auth-container');
+            
+            if (isAuthenticated && currentUser) {
+                const displayName = `${currentUser.firstName} ${currentUser.lastName}`;
+                const avatar = currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=06b6d4&color=fff`;
+                
+                authContainer.innerHTML = `
+                    <div class="user-info">
+                        <img src="${avatar}" alt="${displayName}" class="user-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=06b6d4&color=fff'">
+                        <span>${displayName}</span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                `;
+            } else {
+                authContainer.innerHTML = `
+                    <a href="/auth.html" class="btn btn-primary">Login / Sign Up</a>
+                    <a href="/auth/google" class="btn btn-secondary">Google Login</a>
+                `;
+            }
+        }
+
+        async function logout() {
+            try {
+                const token = localStorage.getItem('token');
+                const currentSessionId = localStorage.getItem('sessionId') || sessionId;
+                
+                // Call logout endpoint
+                if (currentSessionId || token) {
+                    const response = await fetch('/auth/logout', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            ...(token && { 'Authorization': `Bearer ${token}` })
+                        },
+                        body: JSON.stringify({ sessionId: currentSessionId })
+                    });
+                    
+                    if (response.ok) {
+                        console.log('✅ Logout successful');
+                    }
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            } finally {
+                // Clear all auth data
+                localStorage.removeItem('token');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('user');
+                sessionId = null;
+                currentUser = null;
+                isAuthenticated = false;
+                movieBookingState = false;
+                
+                // Update UI
+                updateAuthUI();
+                hideMovieNotice();
+                
+                // Disconnect and reconnect socket as anonymous
+                if (socket) {
+                    socket.disconnect();
+                    setTimeout(() => {
+                        initializeSocket();
+                    }, 500);
+                }
+                
+                showNotification('Logged out successfully', 'success');
+            }
+        }
+
+        // Socket.IO functions
+        function initializeSocket() {
+            socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ Socket connected');
+                updateConnectionStatus(true);
+            });
+
+            socket.on('disconnect', () => {
+                console.log('❌ Socket disconnected');
+                updateConnectionStatus(false);
+            });
+
+            socket.on('server:checkbox:change', (data) => {
+                console.log('📡 Received update:', data);
+                handleRemoteCheckboxUpdate(data);
+            });
+
+            socket.on('connect_error', (error) => {
+                console.error('Socket connection error:', error);
+                updateConnectionStatus(false);
+            });
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connection-status');
+            if (connected) {
+                statusEl.textContent = '🟢 Connected';
+                statusEl.className = 'connection-status connected';
+            } else {
+                statusEl.textContent = '🔴 Disconnected';
+                statusEl.className = 'connection-status disconnected';
+            }
+        }
+
+        // Checkbox functions
+        async function loadInitialCheckboxes() {
+            try {
+                const start = currentStartRow * ITEMS_PER_ROW;
+                const end = Math.min(start + (VISIBLE_ROWS + BUFFER_ROWS) * ITEMS_PER_ROW - 1, TOTAL_CHECKBOXES - 1);
+                
+                console.log(`📦 Loading checkboxes ${start} to ${end}`);
+                
+                const response = await fetch(`/api/checkboxes/range?start=${start}&end=${end}`);
+                const data = await response.json();
+                
+                if (data.success && data.data.checkboxes) {
+                    // Store checkbox states
+                    data.data.checkboxes.forEach((checked, index) => {
+                        checkboxStates.set(start + index, checked);
+                    });
+                    
+                    renderVisibleCheckboxes();
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('grid-content').style.display = 'block';
+                    
+                    console.log('✅ Initial checkboxes loaded');
+                } else {
+                    throw new Error('Failed to load checkboxes');
+                }
+            } catch (error) {
+                console.error('❌ Failed to load checkboxes:', error);
+                showNotification('Failed to load checkboxes', 'error');
+            }
+        }
+
+        async function updateCheckbox(checkboxId, value) {
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (sessionId) {
+                    headers['X-Session-ID'] = sessionId;
+                }
+
+                const response = await fetch(`/api/checkboxes/${checkboxId}`, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify({ value })
+                });
+
+                const data = await response.json();
+                
+                if (!data.success) {
+                    throw new Error(data.error || 'Update failed');
+                }
+
+                // Check for movie booking state
+                if (!movieBookingState && value === true) {
+                    movieBookingState = true;
+                    showMovieNotice();
+                }
+
+                return data;
+            } catch (error) {
+                console.error('Update error:', error);
+                showNotification(`Failed to update checkbox: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        function handleRemoteCheckboxUpdate(data) {
+            const { checkboxId, value } = data;
+            
+            // Update local state
+            checkboxStates.set(checkboxId, value);
+            
+            // Update UI if checkbox is visible
+            const checkboxEl = document.getElementById(`checkbox-${checkboxId}`);
+            if (checkboxEl) {
+                checkboxEl.checked = value;
+            }
+            
+            // Update stats
+            updateStats();
+        }
+
+        // Virtual scrolling functions
+        function setupVirtualScrolling() {
+            const gridEl = document.getElementById('virtual-grid');
+            const contentEl = document.getElementById('grid-content');
+            
+            // Set total height
+            const totalRows = Math.ceil(TOTAL_CHECKBOXES / ITEMS_PER_ROW);
+            contentEl.style.height = `${totalRows * ROW_HEIGHT}px`;
+            
+            // Handle scroll
+            gridEl.addEventListener('scroll', debounce(handleScroll, 100));
+            
+            // Initial render
+            renderVisibleCheckboxes();
+        }
+
+        function handleScroll() {
+            const gridEl = document.getElementById('virtual-grid');
+            const scrollTop = gridEl.scrollTop;
+            
+            const newStartRow = Math.floor(scrollTop / ROW_HEIGHT);
+            const newEndRow = Math.min(
+                newStartRow + VISIBLE_ROWS + BUFFER_ROWS,
+                Math.ceil(TOTAL_CHECKBOXES / ITEMS_PER_ROW)
+            );
+            
+            if (newStartRow !== currentStartRow || newEndRow !== currentEndRow) {
+                currentStartRow = Math.max(0, newStartRow - BUFFER_ROWS);
+                currentEndRow = newEndRow;
+                
+                loadVisibleRange();
+            }
+        }
+
+        async function loadVisibleRange() {
+            const start = currentStartRow * ITEMS_PER_ROW;
+            const end = Math.min(currentEndRow * ITEMS_PER_ROW - 1, TOTAL_CHECKBOXES - 1);
+            
+            // Check if we need to load new data
+            let needsLoading = false;
+            for (let i = start; i <= end; i++) {
+                if (!checkboxStates.has(i)) {
+                    needsLoading = true;
+                    break;
+                }
+            }
+            
+            if (needsLoading) {
+                try {
+                    const response = await fetch(`/api/checkboxes/range?start=${start}&end=${end}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.data.checkboxes) {
+                        data.data.checkboxes.forEach((checked, index) => {
+                            checkboxStates.set(start + index, checked);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Failed to load range:', error);
+                }
+            }
+            
+            renderVisibleCheckboxes();
+        }
+
+        function renderVisibleCheckboxes() {
+            const contentEl = document.getElementById('grid-content');
+            const fragment = document.createDocumentFragment();
+            
+            // Clear existing content
+            contentEl.innerHTML = '';
+            
+            for (let row = currentStartRow; row < currentEndRow; row++) {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'grid-row';
+                rowEl.style.position = 'absolute';
+                rowEl.style.top = `${row * ROW_HEIGHT}px`;
+                rowEl.style.width = '100%';
+                rowEl.style.height = `${ROW_HEIGHT}px`;
+                
+                for (let col = 0; col < ITEMS_PER_ROW; col++) {
+                    const checkboxId = row * ITEMS_PER_ROW + col;
+                    
+                    if (checkboxId >= TOTAL_CHECKBOXES) break;
+                    
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'checkbox-item';
+                    
+                    const checked = checkboxStates.get(checkboxId) || false;
+                    
+                    itemEl.innerHTML = `
+                        <input type="checkbox" id="checkbox-${checkboxId}" ${checked ? 'checked' : ''}>
+                        <label class="checkbox-label" for="checkbox-${checkboxId}">#${checkboxId}</label>
+                    `;
+                    
+                    const checkbox = itemEl.querySelector('input');
+                    checkbox.addEventListener('change', async (e) => {
+                        const newValue = e.target.checked;
+                        
+                        // Optimistic update
+                        checkboxStates.set(checkboxId, newValue);
+                        
+                        try {
+                            await updateCheckbox(checkboxId, newValue);
+                        } catch (error) {
+                            // Revert on error
+                            checkboxStates.set(checkboxId, !newValue);
+                            e.target.checked = !newValue;
+                        }
+                    });
+                    
+                    rowEl.appendChild(itemEl);
+                }
+                
+                fragment.appendChild(rowEl);
+            }
+            
+            contentEl.appendChild(fragment);
+        }
+
+        // Utility functions
+        function jumpToCheckbox() {
+            const input = document.getElementById('jump-input');
+            const checkboxId = parseInt(input.value);
+            
+            if (isNaN(checkboxId) || checkboxId < 0 || checkboxId >= TOTAL_CHECKBOXES) {
+                showNotification('Invalid checkbox number', 'error');
+                return;
+            }
+            
+            const row = Math.floor(checkboxId / ITEMS_PER_ROW);
+            const gridEl = document.getElementById('virtual-grid');
+            
+            gridEl.scrollTop = row * ROW_HEIGHT;
+            
+            // Highlight the checkbox
+            setTimeout(() => {
+                const checkboxEl = document.getElementById(`checkbox-${checkboxId}`);
+                if (checkboxEl) {
+                    checkboxEl.focus();
+                    checkboxEl.style.transform = 'scale(1.5)';
+                    setTimeout(() => {
+                        checkboxEl.style.transform = '';
+                    }, 1000);
+                }
+            }, 200);
+        }
+
+        function changeViewMode() {
+            // Placeholder for view mode changes
+            showNotification('View mode changed', 'info');
+        }
+
+        function toggleSelectAll() {
+            // Toggle all visible checkboxes
+            const visibleCheckboxes = document.querySelectorAll('#grid-content input[type="checkbox"]');
+            const shouldCheck = Array.from(visibleCheckboxes).some(cb => !cb.checked);
+            
+            visibleCheckboxes.forEach(checkbox => {
+                if (checkbox.checked !== shouldCheck) {
+                    checkbox.click();
+                }
+            });
+        }
+
+        function showMovieNotice() {
+            document.getElementById('movie-notice').style.display = 'block';
+        }
+
+        function hideMovieNotice() {
+            document.getElementById('movie-notice').style.display = 'none';
+        }
+
+        function updateStats() {
+            // Update checked count
+            let checkedCount = 0;
+            for (const [id, checked] of checkboxStates) {
+                if (checked) checkedCount++;
+            }
+            
+            document.getElementById('checked-count').textContent = checkedCount.toLocaleString();
+        }
+
+        function showNotification(message, type = 'info') {
+            // Simple notification system
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 5rem;
+                right: 1rem;
+                padding: 1rem;
+                border-radius: 0.5rem;
+                color: white;
+                font-weight: 500;
+                z-index: 1001;
+                animation: slideIn 0.3s ease-out;
+                background: ${type === 'error' ? '#ef4444' : type === 'success' ? '#22c55e' : '#06b6d4'};
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

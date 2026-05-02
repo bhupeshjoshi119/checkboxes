@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1 Million checkboxes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        #container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
+            gap: 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            animation: slideIn 0.6s ease-out;
+        }
+
+        input[type="checkbox"] {
+            width: 1.5rem;
+            height: 1.5rem;
+            cursor: pointer;
+            accent-color: #06b6d4;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 0 4px rgba(6, 182, 212, 0.3));
+        }
+
+        input[type="checkbox"]:hover {
+            accent-color: #8b5cf6;
+            transform: scale(1.2);
+            filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.6));
+        }
+
+        input[type="checkbox"]:checked {
+            accent-color: #ec4899;
+            filter: drop-shadow(0 0 12px rgba(236, 72, 153, 0.8));
+        }
+
+        input[type="checkbox"]:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+                margin-bottom: 2rem;
+            }
+
+            #container {
+                grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr));
+                gap: 0.75rem;
+                padding: 1.5rem;
+            }
+
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>checkboxes</h1>
+    <div id="container">
+        <input type="checkbox" name="" id="">
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket=io()
+        const container=document.getElementById('container')
+        const CHECKBOX_COUNT=83;
+
+        socket.on(`server:checkbox:change`,(data)=>{
+            console.log(`socket server Event`,data)
+            const {index,checked}=data;
+
+            const input=document.getElementById(`checkbox-${index}`)
+            if(input){
+                input.checked=checked
+            }
+        })
+
+        window.addEventListener('load',async ()=>{
+            const response=await fetch('/checkboxes',{method:'GET'})
+            const data=await response.json()
+            if(data && data.checkboxes){
+                data.checkboxes.forEach((serverValue,index)=>{
+                const input=document.createElement('input')
+                input.type='checkbox'
+                input.id=`checkbox-${index}`
+                input.checked=serverValue;
+
+                input.addEventListener('change',(event)=>{
+                const checked=event.target.checked;
+                console.log(`checkbox checked`,{index,checked})
+                socket.emit('client:checkbox:change',{index,checked})
+            })
+                container.appendChild(input)
+                })
+            }
+        })
+        
+       
+    </script>
+</body>
+</html>
